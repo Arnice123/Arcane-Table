@@ -8,11 +8,11 @@
 #include <thread>
 #include <vector>
 
-#include "arcane\core\command\command_registry.hpp"
-#include "arcane\core\command\command.hpp"
-#include "arcane\core\command\types.hpp"
-#include "arcane\core\command\store.hpp"
-#include "arcane\core\runtime\runtime.hpp"
+#include "arcane/core/command/command_registry.hpp"
+#include "arcane/core/command/command.hpp"
+#include "arcane/core/command/types.hpp"
+#include "arcane/core/command/store.hpp"
+#include "arcane/core/runtime/runtime.hpp"
 
 class CommandProcessor {
 public:

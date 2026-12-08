@@ -18,8 +18,8 @@
 #include <queue>
 #include <tuple>
 
-#include "arcane\core\geometry\math.hpp"
-#include "arcane\core\geometry\segment.hpp"
+#include "arcane/core/geometry/math.hpp"
+#include "arcane/core/geometry/segment.hpp"
 
 namespace rstar {
 

@@ -8,7 +8,7 @@
 // <random> distributions, so every compiler/stdlib produces the same inputs
 // and a failure always reproduces.
 
-#include "arcane\core\util\r_tree.hpp"
+#include "arcane/core/util/r_tree.hpp"
 #include "check.hpp"
 
 #include <algorithm>

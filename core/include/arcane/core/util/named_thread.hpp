@@ -11,7 +11,7 @@
 #include <pthread.h>
 #endif
 
-inline void set_thread_name(const std::string& name)
+inline void set_thread_name([[maybe_unused]] const std::string& name)
 {
 #ifdef _MSC_VER
     std::wstring wide_name(name.begin(), name.end());

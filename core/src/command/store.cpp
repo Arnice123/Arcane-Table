@@ -1,4 +1,4 @@
-#include "arcane\core\command\store.hpp"
+#include "arcane/core/command/store.hpp"
 
 std::int64_t Store::get(const std::string& key) const
 {

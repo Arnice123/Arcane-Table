@@ -10,3 +10,9 @@ if(ARCANE_CLIENT_ENABLED AND TARGET Qt6::Test)
 else()
   message(STATUS "tests/ui skipped (client disabled or Qt Test not found)")
 endif()
+
+# Windows: let ui.smoke find the Qt DLLs when ctest runs it.
+if(WIN32 AND TEST ui.smoke)
+    set_tests_properties(ui.smoke PROPERTIES
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+endif()

@@ -6,7 +6,7 @@
 #include <vector>
 #include <tuple>
 
-#include "arcane\core\util\channel.hpp"
+#include "arcane/core/util/channel.hpp"
 
 class ThreadPool {
 public:
