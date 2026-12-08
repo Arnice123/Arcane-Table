@@ -11,3 +11,4 @@
 
 add_subdirectory(s2_hud)   # ARCH-05: Qt overlay widgets vs GL-drawn HUD
 add_subdirectory(s10_deps)
+add_subdirectory(s5_lua)
