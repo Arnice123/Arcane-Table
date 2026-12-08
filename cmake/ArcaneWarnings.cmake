@@ -13,7 +13,10 @@ if(MSVC)
   # C4100: unreferenced formal parameter. C4101: unreferenced local variable.
   # C4127: "conditional expression is constant". MSVC-only and noisy: it fires on
   # test/assert macros and compile-time constants. GCC and Clang have no equivalent.
-  target_compile_options(arcane_warnings INTERFACE /wd4100 /wd4101 /wd4127)
+  # C4267 / C4244: implicit narrowing conversions (size_t -> int, double -> float, ...).
+  # GCC/Clang only report these with -Wconversion, which this project does not enable,
+  # so they are off on MSVC too: all compilers apply the same rules.
+  target_compile_options(arcane_warnings INTERFACE /wd4100 /wd4101 /wd4127 /wd4267 /wd4244)
   if(ARCANE_WARNINGS_AS_ERRORS)
     target_compile_options(arcane_warnings INTERFACE /WX)
   endif()
