@@ -12,7 +12,7 @@ its version, license and reason. The license column feeds the allowlist in §10.
 
 | Library | Version | License | Why we need it | Used by | vcpkg group |
 |---|---|---|---|---|---|
-| Qt | 6.11.x | LGPL-3.0 (open-source edition) | GUI, widgets, networking | `client/`, `ui/` (never `core/`) | not vcpkg |
+| Qt | 6.11.2 | LGPL-3.0 (open-source edition) | GUI, widgets, networking | `client/`, `ui/` (never `core/`) | not vcpkg |
 | SQLite | 3.54.1 | Public domain ("blessing") | Local campaign storage | `core/` (persistence) | core |
 | Lua | 5.5.1 | MIT | Plugin scripting | `core/` (plugins) | core |
 | Catch2 | 3.16.1 | BSL-1.0 | Unit tests. **Provisional**: TESTCI-01 decides | `tests/` | core |
