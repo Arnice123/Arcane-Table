@@ -5,13 +5,19 @@
 
 add_library(arcane_warnings INTERFACE)
 
+# Unused parameters and unused local variables are routine (callbacks, interfaces,
+# per-platform code, unnamed catch variables) and not worth failing a build over.
+# Project decision (ARCH-06 / S10): these two warnings are off on every compiler.
 if(MSVC)
   target_compile_options(arcane_warnings INTERFACE /W4 /permissive- /utf-8 /Zc:__cplusplus)
+  # C4100: unreferenced formal parameter. C4101: unreferenced local variable.
+  target_compile_options(arcane_warnings INTERFACE /wd4100 /wd4101)
   if(ARCANE_WARNINGS_AS_ERRORS)
     target_compile_options(arcane_warnings INTERFACE /WX)
   endif()
 else()
   target_compile_options(arcane_warnings INTERFACE -Wall -Wextra -Wpedantic -Wshadow)
+  target_compile_options(arcane_warnings INTERFACE -Wno-unused-parameter -Wno-unused-variable)
   if(ARCANE_WARNINGS_AS_ERRORS)
     target_compile_options(arcane_warnings INTERFACE -Werror)
   endif()

@@ -191,7 +191,16 @@ jobs:
         run: echo "T_BUILD=$(date +%s)" >> "$GITHUB_ENV"
 
       - name: Test
-        run: ctest --preset ${{ matrix.preset }}
+        run: |
+          if [ "${{ matrix.name }}" = "windows-mingw" ]; then
+            # Git Bash puts its own MinGW runtime DLLs (libstdc++-6.dll, libwinpthread-1.dll)
+            # ahead of ours on PATH. Tests built with Qt's MinGW then load the wrong ones and
+            # fail with 0xc0000139 (entry point not found). Put Qt's MinGW runtime first.
+            for d in "$IQTA_TOOLS"/mingw*_64/bin; do
+              export PATH="$(cygpath -u "$d"):$PATH"
+            done
+          fi
+          ctest --preset ${{ matrix.preset }}
 
       # Save even when the build or tests fail, so the next run is warm. Skip when:
       # - the key already exists (exact hit), or
