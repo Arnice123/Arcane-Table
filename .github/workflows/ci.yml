@@ -83,6 +83,10 @@ jobs:
           # VCPKG_ROOT into the toolchain path from the preset.
           BASE=$(cd "$GITHUB_WORKSPACE/.." && pwd)
           [ "$RUNNER_OS" = "Windows" ] && BASE=$(cygpath -m "$BASE")
+          # Our own vcpkg location under a name nothing else touches. VCPKG_ROOT itself
+          # is set later (see "Fetch vcpkg"), because ilammy/msvc-dev-cmd overwrites
+          # VCPKG_ROOT with Visual Studio's bundled vcpkg.
+          echo "ARCANE_VCPKG_ROOT=$BASE/vcpkg" >> "$GITHUB_ENV"
           echo "VCPKG_ROOT=$BASE/vcpkg" >> "$GITHUB_ENV"
           echo "VCPKG_CACHE_DIR=$BASE/vcpkg-cache" >> "$GITHUB_ENV"
           # Create it now, so the cache-save step never fails on a missing folder
@@ -129,6 +133,9 @@ jobs:
       # ---------- vcpkg at the pinned baseline ----------
       - name: Fetch vcpkg at the manifest's builtin-baseline
         run: |
+          # Point VCPKG_ROOT back at our checkout (msvc-dev-cmd may have changed it).
+          VCPKG_ROOT="$ARCANE_VCPKG_ROOT"
+          echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
           BASELINE=$(python -c "import json;print(json.load(open('vcpkg.json'))['builtin-baseline'])")
           echo "vcpkg baseline: $BASELINE"
           git init -q "$VCPKG_ROOT"
