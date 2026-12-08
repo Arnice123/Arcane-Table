@@ -11,7 +11,9 @@ add_library(arcane_warnings INTERFACE)
 if(MSVC)
   target_compile_options(arcane_warnings INTERFACE /W4 /permissive- /utf-8 /Zc:__cplusplus)
   # C4100: unreferenced formal parameter. C4101: unreferenced local variable.
-  target_compile_options(arcane_warnings INTERFACE /wd4100 /wd4101)
+  # C4127: "conditional expression is constant". MSVC-only and noisy: it fires on
+  # test/assert macros and compile-time constants. GCC and Clang have no equivalent.
+  target_compile_options(arcane_warnings INTERFACE /wd4100 /wd4101 /wd4127)
   if(ARCANE_WARNINGS_AS_ERRORS)
     target_compile_options(arcane_warnings INTERFACE /WX)
   endif()
