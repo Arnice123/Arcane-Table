@@ -1,9 +1,9 @@
 # ADR 0004: Lua plugin sandbox and binding library
 
-- **Status:** Proposed  <!-- Accepted once the Windows numbers are in and the decision below is confirmed -->
+- **Status:** Accepted
 - **Date:** 2026-12-07
 - **Story:** ARCH-06, spike S5
-- **Decision log:** D-__ (Lua binding)
+- **Decision log:** D-02 (Lua binding)
 
 ## Context
 
@@ -42,7 +42,7 @@ semantics. The design doc assumes standard Lua.)
   One ctest per implementation and script, so CI runs all 62 on every compiler.
 - **Benchmarks:** Google Benchmark, Release, median of 5.
 - Built and run with warnings as errors on GCC 13 and Clang 18, and under AddressSanitizer +
-  UBSan (GCC). Windows (MinGW, MSVC): ________.
+  UBSan (GCC). Windows MinGW: hostile suite and benchmarks run locally (Release). MSVC: CI.
 
 ### Tested versions and licenses
 
@@ -79,10 +79,11 @@ cleanly after every one.
 
 | Platform | raw | sol2 |
 |---|---|---|
-| Linux GCC 13 (Debug, Release, ASan+UBSan) | 31/31 | 31/31 |
+| Linux GCC 13 (local Debug, Release, ASan+UBSan; and CI) | 31/31 | 31/31 |
 | Linux Clang 18 (Debug) | 31/31 | 31/31 (after a workaround, below) |
-| Windows MinGW (CI) | __/31 | __/31 |
-| Windows MSVC (CI) | __/31 | __/31 |
+| Windows MinGW, local (Release, GCC 13.1) | 31/31 | 31/31 |
+| Windows MinGW (CI, Debug, warnings as errors) | 31/31 | 31/31 |
+| Windows MSVC (CI, Debug, warnings as errors) | 31/31 | 31/31 |
 
 Timeouts are reported within 0.1 ms of the 250 ms budget (`infinite_loop`, `tail_call_loop`,
 `coroutine_loop`, `pcall_swallow`, `xpcall_swallow`, `top_level_loop`), except `sort_stall` (below).
@@ -91,18 +92,26 @@ to its baseline (about 30 KB).
 
 ### Benchmarks
 
-Linux reference (Intel Xeon 2.1 GHz, 2 cores, GCC 13 Release, hook every 1000 instructions):
+Release builds, median of 5, hook every 1000 instructions. Windows: the developer machine
+(4 cores / 8 threads at 2.5 GHz, MinGW GCC 13.1, `dev-mingw-spikes`). Linux: a 2-core Xeon at 2.1 GHz,
+GCC 13 (reference only).
 
-| Benchmark | raw | sol2 | sol2 / raw |
-|---|---|---|---|
-| C++ calls a Lua function (per call) | 190 ns | 566 ns | 3.0× |
-| Lua calls a bound C++ function (per call) | 43 ns | 53 ns | 1.2× |
-| `engine.roll(6)` (per call) | 56 ns | 78 ns | 1.4× |
-| `token.hp = token.hp + 1` (one get + one set) | 159 ns | 312 ns | 2.0× |
-| Empty sandbox: create time / memory | 58 µs / 23 KB | 96 µs / 31 KB | 1.7× / 1.4× |
-| Create + load a 200-line plugin: time / memory | 579 µs / 117 KB | 627 µs / 128 KB | 1.1× |
+| Benchmark | Windows raw | Windows sol2 | sol2 / raw | Linux raw | Linux sol2 |
+|---|---|---|---|---|---|
+| C++ calls a Lua function (per call) | 242 ns | 634 ns | 2.6× | 190 ns | 566 ns |
+| Lua calls a bound C++ function (per call) | 55 ns | 61 ns | 1.1× | 43 ns | 53 ns |
+| `engine.roll(6)` (per call) | 71 ns | 98 ns | 1.4× | 56 ns | 78 ns |
+| `token.hp = token.hp + 1` (one get + one set) | 186 ns | 362 ns | 1.9× | 159 ns | 312 ns |
+| Empty sandbox: create time | 75 µs | 152 µs¹ | 2.0× | 58 µs | 96 µs |
+| Empty sandbox: Lua memory | 23 KB | 31 KB | 1.4× | 23 KB | 31 KB |
+| Create + load a 200-line plugin: time | 0.75 ms | 1.7 ms¹ | 2.3× | 0.58 ms | 0.63 ms |
+| Create + load a 200-line plugin: Lua memory | 117 KB | 128 KB | 1.1× | 117 KB | 128 KB |
 
-Windows MinGW (your machine): ________ (fill in the same table).
+¹ Noisy on Windows (run-to-run variation 20–34%, against under 10% for every other row), most
+likely OneDrive or antivirus activity. Treat the two sol2 startup times as approximate.
+
+For scale: a 50 ms UI budget is 50,000,000 ns. A handler making 1,000 API calls spends about
+0.06 ms (raw) or 0.1 ms (sol2) on call overhead.
 
 The sol2 call cost includes looking the function up and creating registry references on every
 call. A real plugin host would cache the `sol::protected_function` per entry point, which removes
@@ -110,16 +119,16 @@ most of that difference.
 
 ### What the time limit costs
 
-Pure Lua loop, ns per iteration:
+Pure Lua loop, ns per iteration (Release, median of 5):
 
-| Hook | raw | sol2 |
-|---|---|---|
-| Off | 4.9 | 4.7 |
-| Every 100 instructions | 11.8 | 12.1 |
-| Every 1000 | 11.4 | 11.0 |
-| Every 10000 | 11.7 | 11.6 |
+| Hook | Windows raw | Windows sol2 | Linux raw | Linux sol2 |
+|---|---|---|---|---|
+| Off | 5.2 | 5.0 | 4.9 | 4.7 |
+| Every 100 instructions | 13.1 | 12.8 | 11.8 | 12.1 |
+| Every 1000 | 12.0 | 12.0 | 11.4 | 11.0 |
+| Every 10000 | 12.0 | 12.6 | 11.7 | 11.6 |
 
-**The count hook makes pure-Lua code about 2.4× slower, and the interval doesn't matter.** While any
+**The count hook makes pure-Lua code about 2.4× slower on both platforms, and the interval doesn't matter.** While any
 count hook is set, the Lua VM goes through its hook-check path on every instruction; the interval
 only changes how often the hook *function* runs. Code that mostly calls the API is affected much
 less. Both implementations pay exactly the same, because the hook is in the shared core.
@@ -135,7 +144,6 @@ Linux reference (GCC 13 Release, one translation unit):
 | Lines of binding + call code (non-blank, non-comment) | 134 | 76 |
 | Shared safety core (both) | `lua_guard.cpp`, compiled once: 1.5 s | same |
 
-Windows MinGW: compile time ____ / ____, size ____ / ____.
 
 ### Problems and surprises found
 
@@ -187,7 +195,7 @@ Windows MinGW: compile time ____ / ____, size ____ / ____.
   without calling back into Lua: patterns (guarded by an imperfect estimate) and `table.sort`
   (unguarded). Both are bounded but not by the time budget.
 - **Question 2:** sol2 did not weaken or interfere with any safety mechanism. Its costs are:
-  - speed: 1.2–3× per call, from tens to hundreds of nanoseconds. Against a 50 ms budget this is
+  - speed: 1.1–2.6× per call on Windows (1.2–3× on Linux), from tens to hundreds of nanoseconds. Against a 50 ms budget this is
     noise unless a handler makes tens of thousands of API calls;
   - build: 5× compile time and 25× code size for a two-object API, and both grow with the API;
   - friction: a Clang compile bug, integral floats rejected, metatables that must be locked by hand;
@@ -197,12 +205,25 @@ Windows MinGW: compile time ____ / ____, size ____ / ____.
 
 ## Decision
 
-<!-- Pick one after the Windows results; the analysis above supports either, so state the reason. -->
-
-1. **Safety core:** the raw C API, as in `lua_guard.cpp`, whichever binding is chosen. Every limit
-   lives there.
-2. **Bindings:** ________ (raw C API / sol2), because ________.
-3. **Lua version:** 5.5.1 from the baseline / pinned to 5.4 with an `overrides` entry: ________.
+1. **Safety core: the raw Lua C API**, as in `lua_guard.cpp`. Every limit (allocator, hook,
+   whitelist, proxies, guards, wrappers) lives there, whatever the bindings use.
+2. **Bindings and calls: sol2**, on top of that core.
+   - **Easier and safer to write for contributors new to Lua.** The raw API means managing the
+     Lua stack by hand and obeying the longjmp rule: no C++ object with a destructor may be alive
+     when a Lua error can be raised. Breaking that rule leaks or corrupts memory, with no compiler
+     warning, and tests are unlikely to catch it. sol2 does the stack work, the type checks and the
+     error handling.
+   - **The binding code is where the codebase will grow.** The safety core is written, tested and
+     rarely changes. The API will grow to dozens of types; sol2 needed 76 lines against raw's 134
+     for two.
+   - **Its costs are acceptable.** It is 1.1–2.6× slower per call, but that is tens to hundreds of
+     nanoseconds against a 50 ms budget. Compile time and binary size are larger but only affect
+     the plugin module. It passed every hostile script on GCC, Clang, MinGW and MSVC, and did not
+     interfere with any limit.
+   - **Its quirks are known and handled** (see Consequences).
+3. **Lua version: 5.5.1, from the vcpkg baseline.** sol2 with vcpkg's Lua 5.5 patch passed
+   everything on all compilers, so no pin is needed. **Fallback:** if a sol2 or Lua update breaks
+   it, pin Lua to 5.4 with an `overrides` entry in `vcpkg.json`.
 
 ## Consequences
 
@@ -211,8 +232,20 @@ Windows MinGW: compile time ____ / ____, size ____ / ____.
   `if os then` doesn't work), that `load` accepts text only, and that metatables can't have `__gc`.
 - Every API table must be published through the read-only proxy, including nested tables (the
   spike's proxy is one level deep). Every userdata metatable must be locked.
-- If sol2: cache `sol::protected_function` per entry point; bind properties with lambdas; lock each
-  usertype's metatable; decide on integral floats (accept them in a wrapper, or document).
+- **Rules for sol2 code in the plugin system:**
+  - Bind data members with `sol::property` and lambdas, never `&Type::member`: sol2 3.5.0's
+    member-variable binding doesn't compile on Clang 18.
+  - Lock every usertype's metatable through the safety core (`LuaGuard::publish`), as the spike does.
+  - Cache a `sol::protected_function` per plugin entry point, instead of looking it up on every call.
+  - Look functions up with `raw_get`, outside the call bracket (`begin_call`/`end_call`), as the
+    spike does: sol2's registry work must never be refused by the memory cap.
+  - Integral floats (`engine.roll(6.0)`) are rejected with safeties on. Numeric API parameters
+    should accept them: take a `double` and check it is a whole number in range, through one
+    shared helper. Don't turn off `SOL_SAFE_NUMERICS`, which would silently truncate `6.5`.
+  - Keep `SOL_ALL_SAFETIES_ON=1`.
+- sol2 is now a core dependency of the plugin module, not only a spike library: move it from the
+  `spikes` feature to `dependencies` in `vcpkg.json` (and `docs/dependencies.md`) when the plugin
+  epic starts.
 - **Follow-up work for the plugin epic:**
   - Arm the time limit from a **watchdog** instead of a permanent count hook: run with no hook and
     have a timer call `lua_sethook(L, hook, LUA_MASKCOUNT, 1)` at the deadline (the technique
