@@ -246,7 +246,7 @@ void PolygonBackend::set_occluders(std::span<const Segment> walls) {
     // for each wall
     for (std::uint32_t i = 0; i < walls_.size(); ++i) {
         // query which walls overlap
-        index_.query(rstar::Rect::fromSegment(walls_[i]), [&](const rstar::Rect& box, const std::uint32_t& j) {
+        index_.query(rstar::Rect::fromSegment(walls_[i]), [&]([[maybe_unused]] const rstar::Rect& box, const std::uint32_t& j) {
             if (j <= i) return; // test each pair once
 
             // if denomerator really small ignore

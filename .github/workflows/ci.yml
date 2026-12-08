@@ -37,6 +37,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # aqt_source: aqtinstall 3.3.0 (the latest release) cannot install Qt 6.11+ on Windows,
+        # because Qt split its Windows download folders per compiler at 6.11
+        # ("Failed to locate XML data for Qt version 6.11.x"). The fix is merged upstream
+        # (miurahr/aqtinstall PR #1000, merge commit 8c3695d) but not released yet.
+        # Pinned to that exact commit. Remove aqt_source once aqtinstall > 3.3.0 is on PyPI.
         include:
           - name: linux-gcc
             os: ubuntu-24.04
@@ -45,6 +50,7 @@ jobs:
             qt_host: linux
             qt_arch: linux_gcc_64
             qt_tools: ""
+            aqt_source: ""   # released aqtinstall 3.3.0 works for Linux
           - name: windows-mingw
             os: windows-2022
             preset: ci-windows-mingw
@@ -54,6 +60,7 @@ jobs:
             # Qt's own MinGW, so Qt and every vcpkg library use the same compiler.
             # Check the name for your Qt version: `aqt list-tool windows desktop`
             qt_tools: "tools_mingw1310 tools_ninja"
+            aqt_source: "git+https://github.com/miurahr/aqtinstall.git@8c3695d4a4e1ceabf6a74dc6c79681656dc6b74b"
           # Optional: add last (see ARCH-06 "cut order").
           - name: windows-msvc
             os: windows-2022
@@ -62,6 +69,7 @@ jobs:
             qt_host: windows
             qt_arch: win64_msvc2022_64
             qt_tools: "tools_ninja"
+            aqt_source: "git+https://github.com/miurahr/aqtinstall.git@8c3695d4a4e1ceabf6a74dc6c79681656dc6b74b"
 
     defaults:
       run:
@@ -99,6 +107,7 @@ jobs:
           target: desktop
           arch: ${{ matrix.qt_arch }}
           tools: ${{ matrix.qt_tools }}
+          aqtsource: ${{ matrix.aqt_source }}
           cache: true
 
       - name: Put Qt's MinGW and Ninja on PATH
@@ -138,9 +147,10 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.VCPKG_CACHE_DIR }}
-          key: vcpkg-${{ matrix.triplet }}-${{ matrix.os }}-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-v2-${{ matrix.triplet }}-${{ matrix.os }}-${{ hashFiles('vcpkg.json') }}
           # A partial match still helps: vcpkg reuses every package whose ABI hash matches.
           restore-keys: |
+            vcpkg-v2-${{ matrix.triplet }}-${{ matrix.os }}-
             vcpkg-${{ matrix.triplet }}-${{ matrix.os }}-
 
       - name: Point vcpkg at the cache folder
@@ -151,6 +161,7 @@ jobs:
 
       # ---------- configure / build / test ----------
       - name: Configure (installs vcpkg dependencies)
+        id: configure
         run: cmake --preset ${{ matrix.preset }}
 
       - name: Record configure time
@@ -175,13 +186,16 @@ jobs:
       - name: Test
         run: ctest --preset ${{ matrix.preset }}
 
-      # Save even when tests fail, so the next run is warm. Skip if the key already exists.
+      # Save even when the build or tests fail, so the next run is warm. Skip when:
+      # - the key already exists (exact hit), or
+      # - configure never ran (e.g. Qt failed to install), so the folder is empty.
+      #   Saving an empty folder would block the real cache under the same key.
       - name: Save vcpkg binary cache
-        if: always() && steps.vcpkg-cache.outputs.cache-hit != 'true'
+        if: always() && steps.vcpkg-cache.outputs.cache-hit != 'true' && (steps.configure.outcome == 'success' || steps.configure.outcome == 'failure')
         uses: actions/cache/save@v4
         with:
           path: ${{ env.VCPKG_CACHE_DIR }}
-          key: vcpkg-${{ matrix.triplet }}-${{ matrix.os }}-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-v2-${{ matrix.triplet }}-${{ matrix.os }}-${{ hashFiles('vcpkg.json') }}
 
       - name: Timing summary (for ADR 0003)
         if: always()
