@@ -5,7 +5,7 @@
 #include <string>
 #include <unordered_map>
 
-#include "arcane\core\command\command.hpp"
+#include "arcane/core/command/command.hpp"
 
 class CommandRegistry {
 public:

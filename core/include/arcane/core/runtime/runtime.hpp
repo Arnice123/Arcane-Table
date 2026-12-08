@@ -1,7 +1,7 @@
 #pragma once
 
-#include "arcane\core\util\thread_pool.hpp"
-#include "arcane\core\runtime\worker_thread.hpp"
+#include "arcane/core/util/thread_pool.hpp"
+#include "arcane/core/runtime/worker_thread.hpp"
 
 class Runtime {
 public:

@@ -1,4 +1,4 @@
-#include "arcane\core\vision\polygon_backend.hpp"
+#include "arcane/core/vision/polygon_backend.hpp"
 #include "arcane/core/geometry/segment.hpp"
 
 #include <algorithm>

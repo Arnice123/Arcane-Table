@@ -3,9 +3,9 @@
 // includes: <cstdint>, <memory>, <span>, <string_view>, <vector>,
 //           your IVisibilityBackend header, the r_tree header
 
-#include "arcane\core\util\r_tree.hpp"
-#include "arcane\core\vision\visibility_backend.hpp"
-#include "arcane\core\geometry\segment.hpp"
+#include "arcane/core/util/r_tree.hpp"
+#include "arcane/core/vision/visibility_backend.hpp"
+#include "arcane/core/geometry/segment.hpp"
 
 #include <cstdint>
 #include <memory>

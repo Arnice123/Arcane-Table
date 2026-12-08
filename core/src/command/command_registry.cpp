@@ -1,4 +1,4 @@
-#include "arcane\core\command\command_registry.hpp"
+#include "arcane/core/command/command_registry.hpp"
 
 bool CommandRegistry::register_type(const std::string& name, Factory factory)
 {

@@ -23,8 +23,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  QT_VERSION: "6.11.*"
-  QT_QPA_PLATFORM: offscreen   
+  # Pin the exact Qt version developers use. A wildcard picked 6.11.3, which aqtinstall
+  # could not install on Windows ("Failed to locate XML data for Qt version 6.11.3").
+  QT_VERSION: "6.11.2"
+  QT_QPA_PLATFORM: offscreen      # Qt runs without a display in CI
   VCPKG_DISABLE_METRICS: "1"
 
 jobs:
@@ -75,6 +77,9 @@ jobs:
           [ "$RUNNER_OS" = "Windows" ] && BASE=$(cygpath -m "$BASE")
           echo "VCPKG_ROOT=$BASE/vcpkg" >> "$GITHUB_ENV"
           echo "VCPKG_CACHE_DIR=$BASE/vcpkg-cache" >> "$GITHUB_ENV"
+          # Create it now, so the cache-save step never fails on a missing folder
+          # when an earlier step (such as installing Qt) fails.
+          mkdir -p "$BASE/vcpkg-cache"
 
       - uses: actions/checkout@v4
 

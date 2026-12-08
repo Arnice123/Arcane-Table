@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <iostream>
 
-#include "arcane\core\geometry\math.hpp"
+#include "arcane/core/geometry/math.hpp"
 
 struct Segment {
 	Vec2 a;
