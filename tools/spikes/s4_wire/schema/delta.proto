@@ -1,0 +1,44 @@
+syntax = "proto3";
+package arcane.wire.pb;
+
+message Move {
+	sint32 x = 1;
+	sint32 y = 2;
+}
+
+message SetHp {
+	sint32 hp = 1;
+}
+
+message TokenState {
+	string name = 1;
+	sint32 x = 2;
+	sint32 y = 3;
+	sint32 hp = 4;
+	sint32 max_hp = 5;
+	sint32 layer = 6;
+	fixed64 owner_id_hi = 7;
+	fixed64 owner_id_lo = 8;
+	uint32 color = 9;
+	sint32 size = 10;
+	float rotation = 11;
+	bool visible = 12;
+	uint32 flags = 13;
+}
+
+message PluginBlob {
+	string format = 1;
+	bytes byte = 2;
+}
+
+message Patch {
+	fixed64 entity_id_hi = 1;
+	fixed64 entity_id_lo = 2;
+	uint64 rev = 3;
+	oneof body {
+		Move move = 4;
+		SetHp set_hp = 5;
+		TokenState token = 6;
+		PluginBlob blob = 7;
+	}
+}

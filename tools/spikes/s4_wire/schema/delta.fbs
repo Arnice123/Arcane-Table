@@ -1,0 +1,17 @@
+namespace arcane.wire.fb;
+struct Uuid { b: [ubyte:16]; }
+
+table Move { x: int; y: int; }
+table SetHp { hp: int; }
+
+table TokenState { name : string; x : int; y : int; hp: int; max_hp: int; layer: int; owner_id: Uuid; color : uint; size : int; rotation : float; visible : bool; flags : uint; }
+
+table PluginBlob { format : string; byte : [ubyte]; }
+
+union Body { Move, SetHp, TokenState, PluginBlob }
+
+table Patch {id: Uuid; rev: ulong; body: Body; }
+table Delta {rev: ulong; patches: [Patch]; }
+
+root_type Delta;
+file_identifier "ADLT";
