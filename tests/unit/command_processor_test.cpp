@@ -491,6 +491,15 @@ void test_throwing_listener()
             throw std::runtime_error("listener failure");
         });
 
+    // A listener added after the throwing one must still be notified
+    std::atomic<int> notified{ 0 };
+
+    processor.add_listener(
+        [&](const Delta&, const CommandMeta&)
+        {
+            ++notified;
+        });
+
     auto first = processor.submit(
         CommandMeta{ 1, 1 }, "counter.add", "1");
 
@@ -501,6 +510,7 @@ void test_throwing_listener()
     ARCANE_CHECK(get_delta(await(second)).rev == 2);
 
     ARCANE_CHECK(read_counter(processor) == 2);
+    ARCANE_CHECK(notified == 2);
 }
 
 // ------------------------------------------------------------

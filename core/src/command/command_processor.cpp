@@ -63,9 +63,19 @@ std::future<CommandResult> CommandProcessor::submit(CommandMeta meta, std::strin
 			prom->set_value(CommandResult(d));
 			++_rev_count;
 
+			// Each listener gets its own try/catch: one that throws must not skip the
+			// rest, and the promise is already fulfilled at this point.
 			for (unsigned int i = 0; i < _listeners.size(); ++i)
 			{
-				_listeners[i](d, meta);
+				try {
+					_listeners[i](d, meta);
+				}
+				catch (const std::exception& e) {
+					std::cerr << "[ERROR]: listener threw: " << e.what() << std::endl;
+				}
+				catch (...) {
+					std::cerr << "[ERROR]: listener threw an unknown exception" << std::endl;
+				}
 			}
 		}
 		catch (const std::exception& e) {
